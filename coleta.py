@@ -2,8 +2,19 @@ import cv2
 import mediapipe as mp
 import time
 import csv
+import os
 
 LETRAS = "abc"
+
+CAMINHO_CSV = "dados/brutos/dados.csv"
+
+cabecalho = ["letra"]
+for i in range(21):
+    cabecalho += [f"x{i}", f"y{i}", f"z{i}"]
+
+if not os.path.exists(CAMINHO_CSV):
+    with open(CAMINHO_CSV, "w", newline="") as arquivo:
+        csv.writer(arquivo).writerow(cabecalho)
 
 BaseOptions = mp.tasks.BaseOptions
 HandLandmarker = mp.tasks.vision.HandLandmarker
@@ -30,6 +41,8 @@ else:
 
 
 
+contagem = {}
+
 while True:
     ret, frame = cap.read()
     
@@ -53,8 +66,8 @@ while True:
                         
                     else:
                         cv2.circle(frame, (pixel_x, pixel_y), 4, (0, 0, 255), -1)
-
-
+        texto = " | ".join(f"{l}: {contagem.get(l, 0)}" for l in LETRAS)
+        cv2.putText(frame, texto, (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
         cv2.imshow("First", frame)
         
     else:
@@ -74,9 +87,13 @@ while True:
             
             print("feito")
 
-            with open("dados/brutos/dados.csv", "a", newline="") as arquivo:
+            with open(CAMINHO_CSV, "a", newline="") as arquivo:
                 escritor = csv.writer(arquivo)
                 escritor.writerow(exemplo)           
+
+            letra = chr(tecla)
+            contagem[letra] = contagem.get(letra, 0) + 1
+            print(contagem)
                             
             
 
