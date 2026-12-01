@@ -5,6 +5,7 @@ import joblib
 import pandas as pd
 from normalizacao import normalizar
 
+LIMIAR = 0.8
 
 NOMES = []
 for i in range(21):
@@ -62,7 +63,13 @@ while True:
             tabela = pd.DataFrame([pontos], columns=NOMES)
             tabela_normalizada = normalizar(tabela)
             letra = modelo.predict(tabela_normalizada)
-            cv2.putText(frame, letra[0].upper(), (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (255, 255, 0), 2)
+            prob = modelo.predict_proba(tabela_normalizada)
+            if prob.max() > LIMIAR:
+                cv2.putText(frame, letra[0].upper(), (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (255, 255, 0), 2)
+            else:
+                cv2.putText(frame, "?", (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (255, 255, 0), 2)
+            
+                
         cv2.imshow("Libras ao vivo", frame)
 
     else:
