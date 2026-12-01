@@ -21,22 +21,9 @@ tamanho = ((X["x9"] ** 2) + (X["y9"] ** 2) ) ** 0.5
 
 X = X.div(tamanho, axis=0, level=None, fill_value=None)
 
-copia_X = X.copy()
+df_processado = pd.concat([y, X], axis=1)
 
-colunas = []
-for i in range(21):
-    colunas.append(f"x{i}")
-
-copia_X[colunas] = copia_X[colunas] * -1
-
-X = pd.concat([X, copia_X], ignore_index=True)
-
-copia_y = y.copy()
-y = pd.concat([y,copia_y], ignore_index=True)
-
-df = pd.concat([X, y], axis=1)
-
-df.to_csv("dados/processados/dados.csv", index= False)
+df_processado.to_csv("dados/processados/dados.csv", index=False)
 
 
 print("feito")
