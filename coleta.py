@@ -4,7 +4,7 @@ import time
 import csv
 import os
 
-LETRAS = "abcdeilu"
+LETRAS = "abcdeilum"
 
 CAMINHO_CSV = "dados/brutos/dados.csv"
 
