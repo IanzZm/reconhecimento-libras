@@ -1,4 +1,5 @@
-import pandas as pd 
+import glob
+import pandas as pd
 from sklearn.model_selection import train_test_split
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassifier
@@ -9,7 +10,14 @@ import joblib
 
 
 
-df = pd.read_csv("dados/processados/dados.csv")
+tabelas = []
+for caminho in glob.glob("dados/processados/*.csv"):
+    tabelas.append(pd.read_csv(caminho))
+
+df = pd.concat(tabelas, ignore_index=True)
+
+print(df.shape)
+print(df["letra"].nunique())
 
 X = df.drop(columns= "letra")
 y = df["letra"]
@@ -44,28 +52,29 @@ modelos = {
     "mlp" : MLPClassifier(random_state=42, max_iter=1000)
 }
 
+melhor_nome = ""
+melhor_nota = 0
+
 for nome, modelo in modelos.items():
-    modelo.fit(X_train,y_train)
+    modelo.fit(X_train, y_train)
 
     prev = modelo.predict(X_val)
     nota = accuracy_score(y_val, prev)
     print(nome, nota)
 
+    if nota > melhor_nota:
+        melhor_nota = nota
+        melhor_nome = nome
 
+print("melhor na validação:", melhor_nome)
 
-modelo_final = modelos.get("randomforest")
+modelo_final = modelos[melhor_nome]
 previsao = modelo_final.predict(X_test)
 nota = accuracy_score(y_test, previsao)
-print(nota)
+print("nota no teste:", nota)
 cm = confusion_matrix(y_test, previsao)
 print(cm)
 report = classification_report(y_test, previsao)
 print(report)
 
-
-
-
-joblib.dump(modelo_final, "modelos/random_forest.joblib")
-# df = pd.concat([X, y], axis=1)
-
-# df.to_csv("dados/processados/dados.csv", index= False)
+joblib.dump(modelo_final, "modelos/modelo.joblib")

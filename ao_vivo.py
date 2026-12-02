@@ -25,7 +25,7 @@ opcoes = HandLandmarkerOptions(
 detector = HandLandmarker.create_from_options(opcoes)
 
 
-modelo = joblib.load("modelos/random_forest.joblib")
+modelo = joblib.load("modelos/modelo.joblib")
 
 cap = cv2.VideoCapture(1)
 
