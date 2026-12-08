@@ -1,5 +1,5 @@
 def normalizar(X):
-    X = X.copy()  # trabalha numa cópia, sem alterar a tabela original
+    X = X.copy()
 
     for eixo in "xyz":
         colunas = []
