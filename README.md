@@ -30,9 +30,9 @@ Trabalhar com landmarks, em vez da imagem crua, torna o modelo independente de f
 
 | Fonte | Exemplos | Letras | Pessoas |
 |---|---|---|---|
-| **Coleta própria** (`coleta.py`) | 720 | 9 (A, B, C, D, E, I, L, M, U) — 80 de cada | 1 |
+| **Coleta própria** (`estatico/coleta.py`) | 800 | 10 (A, B, C, D, E, I, L, M, N, U) — 80 de cada | 1 |
 | **Dataset público** ([Alfabeto em libras](https://universe.roboflow.com/elainesilva/alfabeto-em-libras-qrvnw), v6) | 1.387 | 21 | várias |
-| **Total** | **2.107** | **21** | |
+| **Total** | **2.187** | **21** | |
 
 **Extração do dataset público:** das 1.735 fotos, 2 tinham rótulo vazio e, em 346, o MediaPipe não encontrou a mão. O aproveitamento variou por letra: 100% em F e T, mas apenas 53% em M (dedos escondidos atrás de outros são mais difíceis de detectar). As classes `D1` e `D2` do dataset foram unificadas em `D`.
 
@@ -40,14 +40,14 @@ Trabalhar com landmarks, em vez da imagem crua, torna o modelo independente de f
 
 | Etapa | Script | Entrada → Saída |
 |---|---|---|
-| 1a. Coleta própria | `coleta.py` | Webcam → `dados/brutos/dados.csv` |
-| 1b. Extração do dataset público | `extrair_externos.py` | Fotos do Roboflow → `dados/brutos/roboflow.csv` |
-| 2. Pré-processamento | `preprocessar.py` | Todos os CSVs de `brutos/` → `processados/` |
-| 3. Treino e avaliação | `treinar.py` | Processados → `modelos/modelo.joblib` |
-| 4. Uso ao vivo | `ao_vivo.py` | Webcam + modelo → letra na tela |
-| Experimento | `generalizacao.py` | Mede o desempenho em uma pessoa que o modelo nunca viu |
+| 1a. Coleta própria | `estatico/coleta.py` | Webcam → `dados/brutos/dados.csv` |
+| 1b. Extração do dataset público | `estatico/extrair_externos.py` | Fotos do Roboflow → `dados/brutos/roboflow.csv` |
+| 2. Pré-processamento | `estatico/preprocessar.py` | Todos os CSVs de `brutos/` → `processados/` |
+| 3. Treino e avaliação | `estatico/treinar.py` | Processados → `modelos/modelo.joblib` |
+| 4. Uso ao vivo | `estatico/ao_vivo.py` | Webcam + modelo → letra na tela |
+| Experimento | `estatico/generalizacao.py` | Mede o desempenho em uma pessoa que o modelo nunca viu |
 
-A normalização fica em uma única função (`normalizacao.py`), usada tanto no pré-processamento quanto no uso ao vivo. Isso garante que o modelo receba, em produção, os dados exatamente como no treino (evitando *training-serving skew*).
+A normalização fica em uma única função (`estatico/normalizacao.py`), usada tanto no pré-processamento quanto no uso ao vivo. Isso garante que o modelo receba, em produção, os dados exatamente como no treino (evitando *training-serving skew*).
 
 ### Decisões de projeto
 
@@ -66,25 +66,27 @@ Comparação na validação:
 | Modelo | Validação |
 |---|---|
 | KNN (k=5) — *baseline* | 88,4% |
-| Random Forest | 91,0% |
-| HistGradientBoosting | 92,4% |
-| **MLP (rede neural)** | **96,0%** |
+| Random Forest | 88,6% |
+| HistGradientBoosting | 89,3% |
+| **MLP (rede neural)** | **94,5%** |
 
-**Teste final com o MLP (422 exemplos nunca vistos): 95,7% de acurácia.**
+**Teste final com o MLP (438 exemplos nunca vistos): 95,7% de acurácia.**
 
-As letras mais difíceis são as que têm formas parecidas: **R** (recall de 73%, confundido com U), **T** (82%, confundido com F) e **K** (83%).
+As letras mais difíceis são as que têm formas parecidas: **N** (recall de 83%, confundido com M) e **K** (83%).
 
 ### Generalização: o modelo funciona em quem ele nunca viu?
 
-Com dados de uma pessoa só, a acurácia passava de 99%, o que provavelmente indicava que o modelo tinha "decorado" aquela mão. Para medir isso, `generalizacao.py` separa **metade da coleta própria como teste** e compara três formas de treinar, todas avaliadas no mesmo teste (360 exemplos, 9 letras):
+Com dados de uma pessoa só, a acurácia passava de 99%, o que provavelmente indicava que o modelo tinha "decorado" aquela mão. Para medir isso, `generalizacao.py` separa **metade da coleta própria como teste** e compara três formas de treinar, todas avaliadas no mesmo teste (400 exemplos, 10 letras):
 
 | Treino | KNN | Random Forest | Grad. Boosting | MLP |
 |---|---|---|---|---|
-| Só a coleta própria (mesma pessoa) | 100% | 99,4% | 98,1% | 100% |
-| **Só o dataset público (outras pessoas)** | **88,3%** | **91,1%** | **92,2%** | **87,8%** |
-| Dataset público + coleta própria | 100% | 99,2% | 97,8% | 100% |
+| Só a coleta própria (mesma pessoa) | 97,2% | 95,2% | 94,2% | 99,0% |
+| **Só o dataset público (outras pessoas)** | **86,2%** | **86,0%** | **80,2%** | **80,8%** |
+| Dataset público + coleta própria | 97,8% | 94,8% | 94,0% | 99,2% |
 
-A linha do meio é a medida mais honesta de generalização: um modelo treinado só com outras pessoas reconhece cerca de **9 em cada 10** letras de uma pessoa nova.
+A linha do meio é a medida mais honesta de generalização: um modelo treinado só com outras pessoas reconhece cerca de **8 a 9 em cada 10** letras de uma pessoa nova.
+
+O ponto fraco está no **M e no N**: os modelos treinados só com o dataset público quase nunca reconhecem o M da coleta própria (confundem com N ou E). Uma hipótese é o viés da extração: só 53% das fotos de M do dataset público tiveram a mão detectada, então o modelo aprendeu o M apenas com as poses mais fáceis. A outra é uma diferença na forma do sinal, como aconteceu com o E. Investigar isso é um próximo passo.
 
 ### O caso da letra E
 
@@ -95,7 +97,7 @@ Comparando as fotos dos dois conjuntos, ficou claro que o problema **não era o 
 | | Antes | Depois |
 |---|---|---|
 | Acerto no E | 15/40 (38%) | **39/40 (97%)** |
-| Melhor acurácia, treinando só com o dataset público | 87,5% | **92,2%** |
+| Melhor acurácia, treinando só com o dataset público (8–9 letras, na época) | 87,5% | **92,2%** |
 
 Nenhum hiperparâmetro foi alterado: a melhora veio inteiramente da correção dos dados.
 
@@ -125,7 +127,7 @@ curl -o hand_landmarker.task https://storage.googleapis.com/mediapipe-models/han
 **Usar o modelo já treinado:**
 
 ```bash
-python ao_vivo.py
+python estatico/ao_vivo.py
 ```
 
 Faça a letra em Libras para a câmera. Aperte `q` para sair.
@@ -136,11 +138,11 @@ Faça a letra em Libras para a câmera. Aperte `q` para sair.
 2. Rode, em ordem:
 
 ```bash
-python coleta.py            # opcional: faça a letra e segure a tecla correspondente; q para sair
-python extrair_externos.py
-python preprocessar.py
-python treinar.py
-python generalizacao.py     # opcional: experimento de generalização
+python estatico/coleta.py            # opcional: faça a letra e segure a tecla correspondente; q para sair
+python estatico/extrair_externos.py
+python estatico/preprocessar.py
+python estatico/treinar.py
+python estatico/generalizacao.py     # opcional: experimento de generalização
 ```
 
 > 💡 Os scripts usam `cv2.VideoCapture(1)`. Se sua câmera não abrir, troque para `0`.
@@ -148,19 +150,24 @@ python generalizacao.py     # opcional: experimento de generalização
 ## Estrutura
 
 ```
-├── coleta.py            # ferramenta de coleta do dataset próprio
-├── extrair_externos.py  # extrai landmarks das fotos do dataset público
-├── preprocessar.py      # normaliza todos os CSVs de dados/brutos
-├── normalizacao.py      # função de normalização compartilhada
-├── treinar.py           # divisão, augmentation, comparação de modelos e avaliação
-├── generalizacao.py     # experimento de generalização para uma pessoa nova
-├── ao_vivo.py           # reconhecimento em tempo real
+├── estatico/                # letras estáticas (v1 e v2)
+│   ├── coleta.py            # ferramenta de coleta do dataset próprio
+│   ├── extrair_externos.py  # extrai landmarks das fotos do dataset público
+│   ├── preprocessar.py      # normaliza todos os CSVs de dados/brutos
+│   ├── normalizacao.py      # função de normalização compartilhada
+│   ├── treinar.py           # divisão, augmentation, comparação de modelos e avaliação
+│   ├── generalizacao.py     # experimento de generalização para uma pessoa nova
+│   └── ao_vivo.py           # reconhecimento em tempo real
+├── movimento/               # letras com movimento (v3, em desenvolvimento)
+├── prototipos/              # primeiros testes com webcam e MediaPipe
 ├── dados/
-│   ├── brutos/          # landmarks coletados e extraídos
-│   ├── processados/     # landmarks normalizados
-│   └── externos/        # fotos do dataset público (não versionadas)
-└── modelos/             # modelo treinado (.joblib)
+│   ├── brutos/              # landmarks coletados e extraídos
+│   ├── processados/         # landmarks normalizados
+│   └── externos/            # fotos do dataset público (não versionadas)
+└── modelos/                 # modelo treinado (.joblib)
 ```
+
+Todos os scripts devem ser executados **a partir da raiz do projeto** (ex.: `python estatico/treinar.py`), pois os caminhos de dados e modelos são relativos a ela.
 
 ## Roadmap
 
@@ -169,6 +176,7 @@ python generalizacao.py     # opcional: experimento de generalização
 - [x] Incorporar um dataset público
 - [x] Experimento de generalização para uma pessoa nova
 - [x] **v2:** todas as 21 letras estáticas
+- [ ] Investigar a confusão entre M e N na generalização
 - [ ] Avaliação com pessoas que não aparecem em nenhum dos dois conjuntos
 - [ ] Rastreamento de experimentos com MLflow
 - [ ] Letras que faltam (H, J, X, Y, Z, Ç), usando sequências de quadros para as que têm movimento
